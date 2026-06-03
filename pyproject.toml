@@ -1,0 +1,23 @@
+[project]
+name = "cst-2048"
+version = "1.0.0"
+description = "A beautiful 2048 game implementation using Python and Flet framework"
+readme = "README.md"
+requires-python = ">=3.7"
+authors = [{ name = "icstos" }]
+keywords = ["game", "2048", "puzzle", "flet", "python"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.7",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Games/Entertainment :: Puzzle Games",
+]
+dependencies = ["flet>=0.85.2"]
