@@ -12,9 +12,10 @@ Features:
 - Aesthetic UI with color-coded tiles
 """
 
-import flet as ft
-import random
 import copy
+import random
+
+import flet as ft
 
 # Game configuration
 GRID_SIZE = 4  # Size of the game grid (4x4)
@@ -70,7 +71,12 @@ class Game2048:
 
     def add_random_tile(self):
         """Add a random tile (2 or 4) to an empty cell."""
-        empty_cells = [(i, j) for i in range(GRID_SIZE) for j in range(GRID_SIZE) if self.board[i][j] == 0]
+        empty_cells = [
+            (i, j)
+            for i in range(GRID_SIZE)
+            for j in range(GRID_SIZE)
+            if self.board[i][j] == 0
+        ]
         if empty_cells:
             i, j = random.choice(empty_cells)
             self.board[i][j] = 2 if random.random() < 0.9 else 4
@@ -79,7 +85,6 @@ class Game2048:
         """Move tiles left and merge if possible. Returns True if board changed."""
         moved = False
         for i in range(GRID_SIZE):
-            # Remove zeros and merge adjacent equal numbers
             row = [x for x in self.board[i] if x != 0]
             new_row = []
             j = 0
@@ -92,7 +97,6 @@ class Game2048:
                 else:
                     new_row.append(row[j])
                     j += 1
-            # Pad with zeros
             new_row += [0] * (GRID_SIZE - len(new_row))
             if new_row != self.board[i]:
                 moved = True
@@ -134,16 +138,13 @@ class Game2048:
         original_board = copy.deepcopy(self.board)
         original_score = self.score
 
-        # Test each direction
         directions = [self.move_left, self.move_right, self.move_up, self.move_down]
         for move_func in directions:
             move_func()
             if self.board != original_board:
-                # Restore and return True
                 self.board = original_board
                 self.score = original_score
                 return True
-            # Restore for next test
             self.board = original_board
             self.score = original_score
 
@@ -161,119 +162,155 @@ class Game2048:
         self.initialize_board()
 
 
+def copy_board(board):
+    """Return a shallow copy of the board for state updates."""
+    return [row[:] for row in board]
+
+
+@ft.component
+def Tile(value: int):
+    """Render a single tile on the game board."""
+    color = TILE_COLORS.get(value, "#3C3A32")
+    text_color = TEXT_COLORS.get(value, "#F9F6F2")
+    return ft.Container(
+        content=ft.Text(
+            str(value) if value != 0 else "",
+            size=20 if value < 1024 else 16,
+            weight=ft.FontWeight.BOLD,
+            color=text_color,
+            text_align=ft.TextAlign.CENTER,
+        ),
+        bgcolor=color,
+        border_radius=10,
+        alignment=ft.Alignment.CENTER,
+        width=100,
+        height=100,
+    )
+
+
+@ft.component
+def GameBoard(board: list):
+    """Render the 4x4 game grid from board state."""
+    rows = []
+    for i in range(GRID_SIZE):
+        tiles = [Tile(value=board[i][j], key=f"tile-{i}-{j}") for j in range(GRID_SIZE)]
+        rows.append(
+            ft.Row(
+                controls=tiles,
+                spacing=5,
+                alignment=ft.MainAxisAlignment.CENTER,
+            )
+        )
+    return ft.Column(spacing=5, controls=rows)
+
+
+@ft.component
+def Game2048App():
+    """Main declarative component for the 2048 game."""
+    game_ref = ft.use_ref(Game2048())
+    board, set_board = ft.use_state(copy_board(game_ref.current.board))
+    score, set_score = ft.use_state(game_ref.current.score)
+    show_dialog, set_show_dialog = ft.use_state(False)
+
+    def sync_ui():
+        """Sync reactive UI state from the game model."""
+        game = game_ref.current
+        set_board(copy_board(game.board))
+        set_score(game.score)
+        if game.is_game_over() and not game.game_over:
+            game.game_over = True
+            set_show_dialog(True)
+
+    def handle_move(direction: str):
+        """Apply a move and refresh UI state."""
+        game = game_ref.current
+        if game.game_over:
+            return
+
+        moved = False
+        if direction == "left":
+            moved = game.move_left()
+        elif direction == "right":
+            moved = game.move_right()
+        elif direction == "up":
+            moved = game.move_up()
+        elif direction == "down":
+            moved = game.move_down()
+
+        if moved:
+            game.add_random_tile()
+        sync_ui()
+
+    def restart_game(_=None):
+        """Reset the game and hide the game-over dialog."""
+        game_ref.current.reset()
+        set_show_dialog(False)
+        sync_ui()
+
+    def on_keyboard(e: ft.KeyboardEvent):
+        """Handle keyboard input for moving tiles."""
+        key_map = {
+            "Arrow Left": "left",
+            "Arrow Right": "right",
+            "Arrow Up": "up",
+            "Arrow Down": "down",
+        }
+        direction = key_map.get(e.key)
+        if direction:
+            handle_move(direction)
+
+    ft.use_effect(
+        lambda: setattr(ft.context.page, "on_keyboard_event", on_keyboard),
+        [],
+        cleanup=lambda: setattr(ft.context.page, "on_keyboard_event", None),
+    )
+
+    dialog = None
+    if show_dialog:
+        dialog = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("游戏结束"),
+            content=ft.Text(f"你的分数为：{score}"),
+            actions=[ft.TextButton("确认", on_click=lambda _: set_show_dialog(False))],
+        )
+    ft.use_dialog(dialog)
+
+    return ft.Container(
+        content=ft.Column(
+            controls=[
+                ft.Row(
+                    controls=[
+                        ft.Text(
+                            f"Score: {score}",
+                            size=24,
+                            weight=ft.FontWeight.BOLD,
+                        )
+                    ],
+                    alignment=ft.MainAxisAlignment.CENTER,
+                ),
+                GameBoard(board=board),
+                ft.Row(
+                    controls=[ft.Button("Restart", on_click=restart_game)],
+                    alignment=ft.MainAxisAlignment.CENTER,
+                ),
+            ],
+            spacing=20,
+            alignment=ft.MainAxisAlignment.CENTER,
+        ),
+        padding=20,
+        bgcolor="#FAF8EF",
+        expand=True,
+    )
+
+
 def main(page: ft.Page):
-    """Main function to set up the Flet UI and game logic."""
-    # Configure page
+    """Configure the page and render the declarative app."""
     page.title = "2048 Game"
     page.theme_mode = ft.ThemeMode.LIGHT
     page.window.width = 500
     page.window.height = 600
     page.window.resizable = True
-
-    # Initialize game
-    game = Game2048()
-
-    # UI elements
-    score_text = ft.Text(f"Score: {game.score}", size=24, weight=ft.FontWeight.BOLD)
-    grid = ft.Column(spacing=5)
-
-    def update_grid():
-        """Update the grid display and check for game over."""
-        grid.controls.clear()
-        for i in range(GRID_SIZE):
-            row = ft.Row(spacing=5, alignment=ft.MainAxisAlignment.CENTER)
-            for j in range(GRID_SIZE):
-                value = game.board[i][j]
-                color = TILE_COLORS.get(value, "#3C3A32")
-                text_color = TEXT_COLORS.get(value, "#F9F6F2")
-                tile = ft.Container(
-                    content=ft.Text(
-                        str(value) if value != 0 else "",
-                        size=20 if value < 1024 else 16,
-                        weight=ft.FontWeight.BOLD,
-                        color=text_color,
-                        text_align=ft.TextAlign.CENTER,
-                    ),
-                    bgcolor=color,
-                    border_radius=10,
-                    alignment=ft.Alignment.CENTER,
-                    width=100,
-                    height=100,
-                )
-                row.controls.append(tile)
-            grid.controls.append(row)
-        score_text.value = f"Score: {game.score}"
-        # Check for game over
-        if game.is_game_over() and not game.game_over:
-            game.game_over = True
-            dialog = ft.AlertDialog(
-                modal=True,
-                title=ft.Text("游戏结束"),
-                content=ft.Text(f"你的分数为：{game.score}"),
-                actions=[ft.TextButton("确认", on_click=lambda e: close_dialog())],
-            )
-            page.show_dialog(dialog=dialog)
-            dialog.open = True
-            page.update()
-        page.update()
-
-    def close_dialog():
-        """Close the game over dialog."""
-        page.pop_dialog()
-
-    def restart_game():
-        """Restart the game."""
-        game.reset()
-        update_grid()
-        page.pop_dialog()
-
-    def on_keyboard(e: ft.KeyboardEvent):
-        """Handle keyboard input for moving tiles."""
-        if game.game_over:
-            return
-
-        moved = False
-        if e.key == "Arrow Left":
-            moved = game.move_left()
-        elif e.key == "Arrow Right":
-            moved = game.move_right()
-        elif e.key == "Arrow Up":
-            moved = game.move_up()
-        elif e.key == "Arrow Down":
-            moved = game.move_down()
-
-        if moved:
-            game.add_random_tile()
-
-        update_grid()
-
-    # Set up event handlers
-    page.on_keyboard_event = on_keyboard
-
-    # Create restart button
-    restart_button = ft.Button("Restart", on_click=lambda e: restart_game())
-
-    # Add main layout
-    page.add(
-        ft.Container(
-            content=ft.Column(
-                [
-                    ft.Row([score_text], alignment=ft.MainAxisAlignment.CENTER),
-                    grid,
-                    ft.Row([restart_button], alignment=ft.MainAxisAlignment.CENTER),
-                ],
-                spacing=20,
-                alignment=ft.MainAxisAlignment.CENTER,
-            ),
-            padding=20,
-            bgcolor="#FAF8EF",
-            expand=True,
-        )
-    )
-
-    # Initial grid update
-    update_grid()
+    page.render(Game2048App)
 
 
-# Run the app
 ft.run(main)
