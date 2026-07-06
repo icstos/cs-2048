@@ -1,6 +1,7 @@
 # 2048 Game - Flet Implementation
 
 A concise implementation of the classic 2048 game using Python and the Flet framework.
+![alt text](assets/README/demo1.png)
 
 ## Features
 
@@ -31,13 +32,16 @@ A concise implementation of the classic 2048 game using Python and the Flet fram
 
 1. Clone or download the project
 2. Set up a virtual environment:
+
    ```bash
    python -m venv .venv
    ```
+
 3. Activate the virtual environment:
    - Windows: `.venv\Scripts\activate`
    - Linux/Mac: `source .venv/bin/activate`
 4. Install dependencies:
+
    ```bash
    pip install flet
    ```
@@ -45,6 +49,7 @@ A concise implementation of the classic 2048 game using Python and the Flet fram
 ## Running the Game
 
 Run the game:
+
 ```bash
 python main.py
 ```

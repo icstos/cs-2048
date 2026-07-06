@@ -1,6 +1,7 @@
 # 2048 游戏 - Flet 实现
 
 一个使用 Python 和 Flet 框架实现的经典 2048 游戏，具有简洁的界面设计。
+![alt text](assets/README/demo1.png)
 
 ## 功能特性
 
@@ -31,13 +32,16 @@
 
 1. 克隆或下载项目
 2. 设置虚拟环境：
+
    ```bash
    python -m venv .venv
    ```
+
 3. 激活虚拟环境：
    - Windows: `.venv\Scripts\activate`
    - Linux/Mac: `source .venv/bin/activate`
 4. 安装依赖：
+
    ```bash
    pip install flet
    ```
@@ -45,6 +49,7 @@
 ## 运行游戏
 
 运行游戏：
+
 ```bash
 python main.py
 ```
